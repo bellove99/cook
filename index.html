@@ -409,7 +409,7 @@
       const trimmed = line.trim();
       if (!trimmed) return '';
 
-      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램) (.*)$/i);
+      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램)(.*)$/i);
       if (alreadyG) {
         const name = alreadyG[1].trim();
         const val = parseFloat(alreadyG[2]);
@@ -467,7 +467,7 @@
       const trimmed = line.trim();
       if (!trimmed) return '';
 
-      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램) (.*)$/i);
+      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램)(.*)$/i);
       if (alreadyG) {
         const name = alreadyG[1].trim();
         const val = parseFloat(alreadyG[2]);
@@ -520,7 +520,7 @@
     }
 
     function formatSeasoningWithUnit(line, mult, targetUnit) {
-      const match = line.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*g (.*)$/i);
+      const match = line.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*g(.*)$/i);
       if (!match) {
         if (mult === 1) return line;
         return line.replace(/(\d+(?:\.\d+)?)/g, m => {
@@ -1042,8 +1042,7 @@
       const pos = el.selectionStart;
       const before = el.value.slice(0, pos);
       const after = el.value.slice(pos);
-      const lines = before.split(/
-?
+      const lines = before.split(/?
 /);
       const lastLine = lines[lines.length - 1];
       const converted = type === 'main'
@@ -1160,8 +1159,7 @@
     }
 
     function splitLines(txt) {
-      return txt.split(/
-?
+      return txt.split(/?
 /).map(s => s.trim()).filter(Boolean);
     }
 
