@@ -346,10 +346,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    const STORAGE_KEY = 'family_recipe_book_v4';
+    const STORAGE_KEY = 'family_recipe_book_v5';
     const CLOUD_CFG_KEY = 'family_recipe_cloud_cfg_v1';
 
-    // 양념별 1큰술(15ml) 당 평균 무게(g) 환산표
     const SEASONING_DENSITY = [
       { keys: ['고추장', '된장', '쌈장', '춘장', '물엿', '조청', '올리고당', '꿀'], gPerTbsp: 20, gPerMl: 1.33 },
       { keys: ['간장', '진간장', '국간장', '양조간장', '액젓', '까나리', '멸치액젓', '굴소스', '맛술', '미림', '식초', '매실청', '레몬즙'], gPerTbsp: 15, gPerMl: 1.0 },
@@ -358,7 +357,6 @@
       { keys: ['고춧가루', '고운고춧가루', '깨', '통깨', '깨소금', '카레가루', '전분', '감자전분', '밀가루', '후추'], gPerTbsp: 8, gPerMl: 0.53 }
     ];
 
-    // 주재료 1개/1대/1알/1모/1장 등 개당 평균 무게(g) 환산표
     const MAIN_UNIT_WEIGHTS = [
       { keys: ['양파'], gPerPiece: 200 },
       { keys: ['감자'], gPerPiece: 150 },
@@ -409,7 +407,7 @@
       const trimmed = line.trim();
       if (!trimmed) return '';
 
-      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램)(.*)$/i);
+      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램)\b(.*)$/i);
       if (alreadyG) {
         const name = alreadyG[1].trim();
         const val = parseFloat(alreadyG[2]);
@@ -467,7 +465,7 @@
       const trimmed = line.trim();
       if (!trimmed) return '';
 
-      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램)(.*)$/i);
+      const alreadyG = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램)\b(.*)$/i);
       if (alreadyG) {
         const name = alreadyG[1].trim();
         const val = parseFloat(alreadyG[2]);
@@ -520,7 +518,7 @@
     }
 
     function formatSeasoningWithUnit(line, mult, targetUnit) {
-      const match = line.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*g(.*)$/i);
+      const match = line.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*g\b(.*)$/i);
       if (!match) {
         if (mult === 1) return line;
         return line.replace(/(\d+(?:\.\d+)?)/g, m => {
@@ -560,7 +558,6 @@
       return line;
     }
 
-    // 요청하신 11가지 기본 가족 레시피 (g 정밀계량 기준)
     const SAMPLE_RECIPES = [
       {
         id: 'rec-kimchi-jjigae',
@@ -1024,12 +1021,9 @@
       document.getElementById('inpCategory').value = r.category || '메인요리';
       document.getElementById('inpServings').value = r.servings || 2;
       document.getElementById('inpTime').value = r.time || '';
-      document.getElementById('inpMain').value = (r.mainIngredients || []).map(normalizeMainLineToGrams).join('
-');
-      document.getElementById('inpSeasoning').value = (r.seasonings || []).map(normalizeSeasoningLineToGrams).join('
-');
-      document.getElementById('inpSteps').value = (r.steps || []).join('
-');
+      document.getElementById('inpMain').value = (r.mainIngredients || []).map(normalizeMainLineToGrams).join('\n');
+      document.getElementById('inpSeasoning').value = (r.seasonings || []).map(normalizeSeasoningLineToGrams).join('\n');
+      document.getElementById('inpSteps').value = (r.steps || []).join('\n');
       document.getElementById('inpNotes').value = r.notes || '';
       const modal = document.getElementById('recipeModal');
       modal.classList.remove('hidden');
@@ -1042,8 +1036,7 @@
       const pos = el.selectionStart;
       const before = el.value.slice(0, pos);
       const after = el.value.slice(pos);
-      const lines = before.split(/?
-/);
+      const lines = before.split(/\r?\n/);
       const lastLine = lines[lines.length - 1];
       const converted = type === 'main'
         ? normalizeMainLineToGrams(lastLine)
@@ -1052,9 +1045,7 @@
       if (converted !== lastLine) {
         e.preventDefault();
         lines[lines.length - 1] = converted;
-        const newBefore = lines.join('
-') + '
-';
+        const newBefore = lines.join('\n') + '\n';
         el.value = newBefore + after;
         el.selectionStart = el.selectionEnd = newBefore.length;
       }
@@ -1063,15 +1054,13 @@
     function convertMainInputToGrams() {
       const el = document.getElementById('inpMain');
       const lines = splitLines(el.value).map(normalizeMainLineToGrams);
-      el.value = lines.join('
-');
+      el.value = lines.join('\n');
     }
 
     function convertSeasoningInputToGrams() {
       const el = document.getElementById('inpSeasoning');
       const lines = splitLines(el.value).map(normalizeSeasoningLineToGrams);
-      el.value = lines.join('
-');
+      el.value = lines.join('\n');
     }
 
     function saveRecipe(e) {
@@ -1150,17 +1139,13 @@
         }
       });
 
-      if (mains.length) document.getElementById('inpMain').value = mains.join('
-');
-      if (seasonings.length) document.getElementById('inpSeasoning').value = seasonings.join('
-');
-      if (steps.length) document.getElementById('inpSteps').value = steps.join('
-');
+      if (mains.length) document.getElementById('inpMain').value = mains.join('\n');
+      if (seasonings.length) document.getElementById('inpSeasoning').value = seasonings.join('\n');
+      if (steps.length) document.getElementById('inpSteps').value = steps.join('\n');
     }
 
     function splitLines(txt) {
-      return txt.split(/?
-/).map(s => s.trim()).filter(Boolean);
+      return txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     }
 
     function exportJSON() {
