@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 가족 레시피 북</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background-color: #faf7f2; color: #292524; }
+    .cook-mode .cook-text { font-size: 1.35rem !important; line-height: 1.9 !important; }
+    .cook-mode .cook-title { font-size: 1.85rem !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🍲</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-stone-800 leading-tight">우리 가족 레시피 북</h1>
+          <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+            <span id="envBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium">로컬 파일</span>
+            <span id="cloudBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">로컬 전용 모드</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="openGithubModal()" class="text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium transition">
+          🌐 GitHub 안내
+        </button>
+        <button onclick="openCloudModal()" class="text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-medium transition">
+          ☁️ 클라우드 공유
+        </button>
+        <button onclick="openAddModal()" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-sm transition">
+          + 새 레시피
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 md:grid-cols-12 gap-5">
+
+    <!-- 왼쪽: 레시피 목록 & 검색 -->
+    <section class="md:col-span-5 flex flex-col gap-3">
+      <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-sm space-y-2.5">
+        <div class="relative">
+          <input id="searchInput" type="text" oninput="renderList()" placeholder="요리명, 재료, 태그 검색..."
+            class="w-full pl-9 pr-3 py-2 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <span class="absolute left-3 top-2.5 text-stone-400 text-sm">🔍</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="categoryBar">
+          <button data-cat="전체" onclick="setCategory('전체')" class="cat-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-600 text-white shrink-0">전체</button>
+          <button data-cat="즐겨찾기" onclick="setCategory('즐겨찾기')" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 shrink-0">⭐ 즐겨찾기</button>
+          <button data-cat="국·찌개" onclick="setCategory('국·찌개')" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 shrink-0">국·찌개</button>
+          <button data-cat="메인요리" onclick="setCategory('메인요리')" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 shrink-0">메인요리</button>
+          <button data-cat="반찬·무침" onclick="setCategory('반찬·무침')" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 shrink-0">반찬·무침</button>
+          <button data-cat="면·밥·간식" onclick="setCategory('면·밥·간식')" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 shrink-0">면·밥·간식</button>
+        </div>
+      </div>
+
+      <!-- 레시피 카드 리스트 -->
+      <div id="recipeList" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-0.5"></div>
+
+      <!-- 백업/복원 도구 -->
+      <div class="bg-white p-3 rounded-2xl border border-stone-200 flex items-center justify-between text-xs text-stone-600">
+        <span>데이터 관리</span>
+        <div class="flex gap-2">
+          <button onclick="exportJSON()" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 font-medium">📥 JSON 백업</button>
+          <label class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 font-medium cursor-pointer">
+            📤 복원
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 레시피 상세 (3단 탭) -->
+    <section id="detailPane" class="md:col-span-7 bg-white rounded-2xl border border-stone-200 shadow-sm p-5 flex flex-col justify-between min-h-[460px]">
+      <div id="emptyDetail" class="my-auto text-center py-16 text-stone-400">
+        <div class="text-4xl mb-2">📖</div>
+        <p class="font-medium text-stone-600">왼쪽에서 레시피를 선택하거나</p>
+        <p class="text-sm mt-1">상단의 <strong class="text-orange-600">+ 새 레시피</strong> 버튼으로 우리 집 레시피를 등록해 보세요.</p>
+      </div>
+
+      <div id="recipeDetail" class="hidden flex-col h-full">
+        <!-- 상단 제목 & 제어 -->
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span id="detCategory" class="text-xs px-2 py-0.5 rounded-md bg-orange-100 text-orange-700 font-semibold"></span>
+                <span id="detTime" class="text-xs text-stone-500"></span>
+              </div>
+              <h2 id="detTitle" class="cook-title text-2xl font-bold text-stone-900"></h2>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="favBtn" onclick="toggleFavorite()" title="즐겨찾기" class="p-2 rounded-xl bg-stone-100 hover:bg-amber-100 text-lg">☆</button>
+              <button id="cookModeBtn" onclick="toggleCookMode()" class="px-3 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold hover:bg-stone-700">
+                🔍 요리모드
+              </button>
+            </div>
+          </div>
+
+          <!-- 인분 배수 계산기 -->
+          <div class="mt-3 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-amber-900">🍽️ 인분 계량 배수 (기준: <span id="baseServingsLabel">2</span>인분)</span>
+            <div class="flex items-center gap-1" id="servingButtons">
+              <button onclick="setMultiplier(0.5)" data-mult="0.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">0.5배</button>
+              <button onclick="setMultiplier(1)" data-mult="1" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white">1배(기본)</button>
+              <button onclick="setMultiplier(1.5)" data-mult="1.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">1.5배</button>
+              <button onclick="setMultiplier(2)" data-mult="2" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">2배</button>
+            </div>
+          </div>
+
+          <!-- 3단 탭 버튼 -->
+          <div class="grid grid-cols-3 gap-1.5 mt-4 bg-stone-100 p-1 rounded-xl">
+            <button onclick="switchTab('ingredients')" id="tab-ingredients" class="tab-btn py-2.5 rounded-lg text-sm font-bold bg-white text-orange-600 shadow-sm transition">
+              🧂 재료·양념
+            </button>
+            <button onclick="switchTab('steps')" id="tab-steps" class="tab-btn py-2.5 rounded-lg text-sm font-semibold text-stone-600 hover:text-stone-900 transition">
+              🍳 만드는 순서
+            </button>
+            <button onclick="switchTab('notes')" id="tab-notes" class="tab-btn py-2.5 rounded-lg text-sm font-semibold text-stone-600 hover:text-stone-900 transition">
+              💡 메모·팁
+            </button>
+          </div>
+        </div>
+
+        <!-- 탭 본문 영역 -->
+        <div class="mt-4 flex-1 overflow-y-auto">
+          <!-- 1. 재료·양념 탭 -->
+          <div id="panel-ingredients" class="space-y-4">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">주재료</h3>
+              <ul id="detMainIngredients" class="cook-text space-y-1.5 text-base text-stone-800"></ul>
+            </div>
+            <div class="pt-3 border-t border-stone-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-orange-500 mb-2">양념장 · 소스</h3>
+              <ul id="detSeasonings" class="cook-text space-y-1.5 text-base text-stone-800"></ul>
+            </div>
+          </div>
+
+          <!-- 2. 만드는 순서 탭 -->
+          <div id="panel-steps" class="hidden">
+            <p class="text-xs text-stone-400 mb-2.5">단계를 누르면 완료 표시(체크)가 됩니다.</p>
+            <ol id="detSteps" class="cook-text space-y-3 text-base text-stone-800"></ol>
+          </div>
+
+          <!-- 3. 메모·팁 탭 -->
+          <div id="panel-notes" class="hidden">
+            <div class="p-4 rounded-xl bg-stone-50 border border-stone-200 cook-text text-base text-stone-700 whitespace-pre-line" id="detNotes"></div>
+          </div>
+        </div>
+
+        <!-- 하단 수정/삭제 버튼 -->
+        <div class="mt-5 pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
+          <span id="detUpdated" class="text-stone-400"></span>
+          <div class="flex gap-2">
+            <button onclick="editCurrentRecipe()" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold">✏️ 수정</button>
+            <button onclick="deleteCurrentRecipe()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold">🗑️ 삭제</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 레시피 추가/수정 모달 -->
+  <div id="recipeModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-200">
+        <h3 id="modalTitle" class="text-lg font-bold text-stone-800">새 레시피 등록</h3>
+        <button onclick="closeAddModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold">✕</button>
+      </div>
+
+      <!-- 스마트 빠른 붙여넣기 -->
+      <div class="mt-4 p-3 rounded-xl bg-orange-50/70 border border-orange-200">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-orange-800">✨ 카톡·블로그 레시피 한 번에 붙여넣기 (자동 분리)</span>
+          <button type="button" onclick="autoSplitPaste()" class="text-xs px-2.5 py-1 rounded-lg bg-orange-600 text-white font-semibold hover:bg-orange-700">자동 채우기</button>
+        </div>
+        <textarea id="smartPasteBox" rows="3" placeholder="재료, 양념, 만드는 법이 섞인 글을 여기에 붙여넣고 [자동 채우기]를 누르세요."
+          class="w-full text-xs p-2 rounded-lg border border-orange-200 bg-white focus:outline-none"></textarea>
+      </div>
+
+      <form id="recipeForm" onsubmit="saveRecipe(event)" class="mt-4 space-y-3.5 text-sm">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-stone-600 mb-1">요리 이름 *</label>
+            <input id="inpTitle" required type="text" placeholder="예: 매콤 달콤 닭갈비 컵밥"
+              class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-orange-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">카테고리</label>
+            <select id="inpCategory" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+              <option value="메인요리">메인요리</option>
+              <option value="국·찌개">국·찌개</option>
+              <option value="반찬·무침">반찬·무침</option>
+              <option value="면·밥·간식">면·밥·간식</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">기준 인분 (숫자)</label>
+            <input id="inpServings" type="number" min="1" max="20" value="2"
+              class="w-full px-3 py-2 rounded-xl border border-stone-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">조리 시간</label>
+            <input id="inpTime" type="text" placeholder="예: 20분"
+              class="w-full px-3 py-2 rounded-xl border border-stone-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">주재료 (한 줄에 하나씩) *</label>
+            <textarea id="inpMain" required rows="5" placeholder="닭다리살 300g&#10;양배추 100g&#10;대파 1대"
+              class="w-full p-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-orange-400 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-orange-600 mb-1">양념 / 소스 (한 줄에 하나씩)</label>
+            <textarea id="inpSeasoning" rows="5" placeholder="고추장 2큰술&#10;진간장 2큰술&#10;설탕 1.5큰술&#10;다진마늘 1큰술"
+              class="w-full p-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-orange-400 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">만드는 순서 (한 줄이 1단계) *</label>
+          <textarea id="inpSteps" required rows="5" placeholder="닭다리살은 한입 크기로 썰어 밑간한다.&#10;양념 재료를 모두 섞어 숙성한다.&#10;팬에 식용유를 두르고 중불에서 볶는다."
+            class="w-full p-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-orange-400 focus:outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">우리 가족 메모 · 팁</label>
+          <textarea id="inpNotes" rows="2" placeholder="아이들 먹을 땐 고춧가루 반만 넣기, 마지막에 참기름 한 바퀴!"
+            class="w-full p-2.5 rounded-xl border border-stone-300"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl bg-stone-100 text-stone-700 font-semibold">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 클라우드 공유 설정 모달 -->
+  <div id="cloudModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-stone-200">
+        <h3 class="text-lg font-bold text-stone-800">☁️ 가족 실시간 클라우드 공유 (Firebase)</h3>
+        <button onclick="closeCloudModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">
+        Firebase Realtime Database 설정과 동일한 <strong>가족 공유 코드</strong>를 입력하면 가족 핸드폰·태블릿에서 레시피가 실시간으로 동기화됩니다. (미설정 시 현재 기기에 자동 저장됩니다.)
+      </p>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">가족 공유 코드 (예: kim-family-2026)</label>
+          <input id="familyCodeInput" type="text" placeholder="가족끼리 정한 영문/숫자 코드"
+            class="w-full px-3 py-2 rounded-xl border border-stone-300" />
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">Firebase Config JSON 붙여넣기</label>
+          <textarea id="firebaseJsonInput" rows="5" placeholder='{"apiKey":"...","databaseURL":"https://...-default-rtdb.firebaseio.com","projectId":"..."}'
+            class="w-full p-2.5 rounded-xl border border-stone-300 font-mono text-[11px]"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="connectCloud('merge')" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold">병합 동기화 연결</button>
+          <button onclick="connectCloud('upload')" class="py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-semibold">로컬 데이터로 덮어쓰기</button>
+        </div>
+        <button onclick="disconnectCloud()" class="w-full py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium">연결 해제 (로컬 전용 모드로 전환)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Pages 배포 안내 모달 -->
+  <div id="githubModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-3 text-xs text-stone-700">
+      <div class="flex items-center justify-between pb-2 border-b border-stone-200">
+        <h3 class="text-base font-bold text-stone-800">🌐 GitHub Pages로 가족 전용 웹앱 링크 만들기</h3>
+        <button onclick="closeGithubModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold">✕</button>
+      </div>
+      <ol class="list-decimal pl-4 space-y-2 leading-relaxed">
+        <li>이 파일 이름을 <strong>index.html</strong>로 저장합니다.</li>
+        <li>GitHub에서 새 저장소(Public)를 만들고 <strong>index.html</strong> 파일을 업로드(Commit)합니다.</li>
+        <li>저장소의 <strong>Settings → Pages → Branch: main</strong> 선택 후 Save를 누릅니다.</li>
+        <li>1~2분 뒤 생성되는 <code>https://아이디.github.io/저장소명/</code> 주소를 가족 카톡에 공유하고 <strong>홈 화면에 추가</strong>하면 앱처럼 쓸 수 있습니다.</li>
+      </ol>
+      <div class="p-2.5 rounded-xl bg-stone-100 flex items-center justify-between gap-2">
+        <span id="currentUrlText" class="truncate text-[11px] font-mono text-stone-600"></span>
+        <button onclick="copyCurrentUrl()" class="px-2.5 py-1 rounded-lg bg-stone-800 text-white font-semibold shrink-0">현재 주소 복사</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const STORAGE_KEY = 'family_recipe_book_v1';
+    const CLOUD_CFG_KEY = 'family_recipe_cloud_cfg_v1';
+
+    const SAMPLE_RECIPES = [
+      {
+        id: 'sample-1',
+        title: '새콤달콤 아삭 오이무침',
+        category: '반찬·무침',
+        servings: 2,
+        time: '10분',
+        favorite: true,
+        mainIngredients: ['오이 300g (약 1개 반)', '양파 50g', '대파 20g', '통깨 1큰술'],
+        seasonings: ['고춧가루 1.5큰술', '진간장 1.5큰술', '식초 2큰술', '설탕 1.5큰술', '다진마늘 0.5큰술', '참기름 1큰술'],
+        steps: [
+          '오이는 굵은소금으로 문질러 씻은 뒤 반달 모양으로 어슷 썬다.',
+          '양파는 얇게 채 썰고 대파는 송송 썬다.',
+          '볼에 참기름을 제외한 양념 재료를 먼저 섞어 양념장을 만든다.',
+          '오이와 양파, 대파를 넣고 살살 버무린 뒤 마지막에 참기름과 통깨를 뿌린다.'
+        ],
+        notes: '먹기 직전에 무쳐야 오이에서 물이 많이 생기지 않고 아삭합니다.',
+        updatedAt: '기본 샘플'
+      },
+      {
+        id: 'sample-2',
+        title: '매콤 달콤 닭갈비 컵밥',
+        category: '메인요리',
+        servings: 2,
+        time: '25분',
+        favorite: true,
+        mainIngredients: ['닭다리살 300g', '양배추 120g', '고구마 80g', '대파 1대', '공기밥 2공기'],
+        seasonings: ['고추장 2큰술', '고춧가루 1.5큰술', '진간장 2큰술', '설탕 1.5큰술', '올리고당 1큰술', '다진마늘 1큰술', '후추 약간'],
+        steps: [
+          '한입 크기로 썬 닭다리살에 양념장을 넣고 15분간 재워둔다.',
+          '양배추와 고구마는 먹기 좋은 크기로 썰고 대파는 어슷 썬다.',
+          '달군 팬에 식용유를 두르고 고구마와 양념한 닭고기를 중불에서 먼저 볶는다.',
+          '고기가 반쯤 익으면 양배추와 대파를 넣고 볶은 뒤 따뜻한 밥 위에 얹어 낸다.'
+        ],
+        notes: '아이와 함께 먹을 때는 고춧가루를 줄이고 모짜렐라 치즈를 얹으면 좋아합니다.',
+        updatedAt: '기본 샘플'
+      }
+    ];
+
+    let recipes = [];
+    let selectedId = null;
+    let currentCategory = '전체';
+    let currentTab = 'ingredients';
+    let multiplier = 1;
+    let cookMode = false;
+    let dbRef = null;
+
+    function init() {
+      const isWeb = location.protocol.startsWith('http');
+      const envBadge = document.getElementById('envBadge');
+      envBadge.textContent = isWeb ? '웹 링크 모드' : '로컬 파일 모드';
+      if (isWeb) envBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium';
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { recipes = JSON.parse(saved); } catch (e) { recipes = [...SAMPLE_RECIPES]; }
+      } else {
+        recipes = [...SAMPLE_RECIPES];
+        saveLocal();
+      }
+
+      if (recipes.length > 0) selectedId = recipes[0].id;
+      renderList();
+      renderDetail();
+      autoReconnectCloud();
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+    }
+
+    function syncToCloud() {
+      if (dbRef) {
+        dbRef.set(recipes).catch(err => console.error('Cloud sync error:', err));
+      }
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? 'cat-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-600 text-white shrink-0'
+          : 'cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 shrink-0';
+      });
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const listEl = document.getElementById('recipeList');
+      const filtered = recipes.filter(r => {
+        if (currentCategory === '즐겨찾기' && !r.favorite) return false;
+        if (currentCategory !== '전체' && currentCategory !== '즐겨찾기' && r.category !== currentCategory) return false;
+        if (!q) return true;
+        const blob = [r.title, r.category, ...(r.mainIngredients || []), ...(r.seasonings || []), r.notes || ''].join(' ').toLowerCase();
+        return blob.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-stone-200 text-center text-xs text-stone-400">조건에 맞는 레시피가 없습니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const isSel = r.id === selectedId;
+        return `
+          <div onclick="selectRecipe('${r.id}')"
+            class="cursor-pointer p-3.5 rounded-2xl border transition ${isSel ? 'bg-orange-50/80 border-orange-400 shadow-sm' : 'bg-white border-stone-200 hover:border-orange-300'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600">${escapeHtml(r.category || '기타')}</span>
+              <span class="text-xs text-amber-500 font-bold">${r.favorite ? '⭐' : ''}</span>
+            </div>
+            <h3 class="font-bold text-stone-800 mt-1.5 text-base">${escapeHtml(r.title)}</h3>
+            <p class="text-xs text-stone-500 mt-1 truncate">재료: ${escapeHtml((r.mainIngredients || []).slice(0, 3).join(', '))}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectRecipe(id) {
+      selectedId = id;
+      multiplier = 1;
+      updateMultiplierButtons();
+      renderList();
+      renderDetail();
+    }
+
+    function scaleAmount(line, mult) {
+      if (mult === 1) return line;
+      return line.replace(/(\d+(?:\.\d+)?)/g, (match) => {
+        const num = parseFloat(match) * mult;
+        return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, '');
+      });
+    }
+
+    function setMultiplier(m) {
+      multiplier = m;
+      updateMultiplierButtons();
+      renderDetail();
+    }
+
+    function updateMultiplierButtons() {
+      document.querySelectorAll('.mult-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.mult) === multiplier;
+        btn.className = active
+          ? 'mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white'
+          : 'mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700';
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['ingredients', 'steps', 'notes'].forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        if (t === tab) {
+          btn.className = 'tab-btn py-2.5 rounded-lg text-sm font-bold bg-white text-orange-600 shadow-sm transition';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-btn py-2.5 rounded-lg text-sm font-semibold text-stone-600 hover:text-stone-900 transition';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderDetail() {
+      const r = recipes.find(item => item.id === selectedId);
+      const emptyEl = document.getElementById('emptyDetail');
+      const detEl = document.getElementById('recipeDetail');
+      if (!r) {
+        emptyEl.classList.remove('hidden');
+        detEl.classList.add('hidden');
+        detEl.classList.remove('flex');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      detEl.classList.remove('hidden');
+      detEl.classList.add('flex');
+
+      document.getElementById('detCategory').textContent = r.category || '기타';
+      document.getElementById('detTime').textContent = r.time ? `⏱️ ${r.time}` : '';
+      document.getElementById('detTitle').textContent = r.title;
+      document.getElementById('favBtn').textContent = r.favorite ? '⭐' : '☆';
+      document.getElementById('baseServingsLabel').textContent = r.servings || 2;
+      document.getElementById('detUpdated').textContent = r.updatedAt ? `수정: ${r.updatedAt}` : '';
+
+      document.getElementById('detMainIngredients').innerHTML = (r.mainIngredients || []).map(item =>
+        `<li class="flex items-center gap-2 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-100">
+          <span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
+          <span>${escapeHtml(scaleAmount(item, multiplier))}</span>
+        </li>`
+      ).join('');
+
+      document.getElementById('detSeasonings').innerHTML = (r.seasonings && r.seasonings.length > 0)
+        ? r.seasonings.map(item =>
+            `<li class="flex items-center gap-2 bg-orange-50/60 px-3 py-1.5 rounded-lg border border-orange-100">
+              <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+              <span>${escapeHtml(scaleAmount(item, multiplier))}</span>
+            </li>`
+          ).join('')
+        : '<li class="text-sm text-stone-400">등록된 양념 정보가 없습니다.</li>';
+
+      document.getElementById('detSteps').innerHTML = (r.steps || []).map((st, idx) =>
+        `<li onclick="this.classList.toggle('opacity-40'); this.classList.toggle('line-through');"
+          class="cursor-pointer flex gap-3 p-3 rounded-xl bg-stone-50 hover:bg-amber-50/60 border border-stone-200/70 transition">
+          <span class="w-6 h-6 rounded-full bg-orange-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+          <span class="flex-1">${escapeHtml(st)}</span>
+        </li>`
+      ).join('');
+
+      document.getElementById('detNotes').textContent = r.notes && r.notes.trim()
+        ? r.notes
+        : '등록된 가족 메모나 팁이 없습니다. [수정] 버튼을 눌러 나만의 팁을 적어보세요!';
+    }
+
+    function toggleFavorite() {
+      const r = recipes.find(item => item.id === selectedId);
+      if (!r) return;
+      r.favorite = !r.favorite;
+      saveLocal();
+      syncToCloud();
+      renderList();
+      renderDetail();
+    }
+
+    function toggleCookMode() {
+      cookMode = !cookMode;
+      document.body.classList.toggle('cook-mode', cookMode);
+      const btn = document.getElementById('cookModeBtn');
+      btn.textContent = cookMode ? '✅ 큰글씨 켜짐' : '🔍 요리모드';
+      btn.className = cookMode
+        ? 'px-3 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold'
+        : 'px-3 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold hover:bg-stone-700';
+    }
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = '새 레시피 등록';
+      document.getElementById('recipeForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('smartPasteBox').value = '';
+      document.getElementById('recipeModal').classList.remove('hidden');
+      document.getElementById('recipeModal').classList.add('flex');
+    }
+
+    function closeAddModal() {
+      document.getElementById('recipeModal').classList.add('hidden');
+      document.getElementById('recipeModal').classList.remove('flex');
+    }
+
+    function editCurrentRecipe() {
+      const r = recipes.find(item => item.id === selectedId);
+      if (!r) return;
+      document.getElementById('modalTitle').textContent = '레시피 수정';
+      document.getElementById('editId').value = r.id;
+      document.getElementById('inpTitle').value = r.title;
+      document.getElementById('inpCategory').value = r.category || '메인요리';
+      document.getElementById('inpServings').value = r.servings || 2;
+      document.getElementById('inpTime').value = r.time || '';
+      document.getElementById('inpMain').value = (r.mainIngredients || []).join('\n');
+      document.getElementById('inpSeasoning').value = (r.seasonings || []).join('\n');
+      document.getElementById('inpSteps').value = (r.steps || []).join('\n');
+      document.getElementById('inpNotes').value = r.notes || '';
+      document.getElementById('recipeModal').classList.remove('hidden');
+      document.getElementById('recipeModal').classList.add('flex');
+    }
+
+    function saveRecipe(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value || ('rec-' + Date.now());
+      const nowStr = new Date().toLocaleDateString('ko-KR');
+      const existing = recipes.find(r => r.id === id);
+
+      const newObj = {
+        id,
+        title: document.getElementById('inpTitle').value.trim(),
+        category: document.getElementById('inpCategory').value,
+        servings: parseInt(document.getElementById('inpServings').value, 10) || 2,
+        time: document.getElementById('inpTime').value.trim(),
+        favorite: existing ? existing.favorite : false,
+        mainIngredients: splitLines(document.getElementById('inpMain').value),
+        seasonings: splitLines(document.getElementById('inpSeasoning').value),
+        steps: splitLines(document.getElementById('inpSteps').value).map(s => s.replace(/^\d+[\.\)]\s*/, '')),
+        notes: document.getElementById('inpNotes').value.trim(),
+        updatedAt: nowStr
+      };
+
+      if (existing) {
+        const idx = recipes.findIndex(r => r.id === id);
+        recipes[idx] = newObj;
+      } else {
+        recipes.unshift(newObj);
+      }
+
+      selectedId = id;
+      saveLocal();
+      syncToCloud();
+      closeAddModal();
+      renderList();
+      renderDetail();
+    }
+
+    function deleteCurrentRecipe() {
+      if (!selectedId) return;
+      if (!confirm('이 레시피를 정말 삭제할까요?')) return;
+      recipes = recipes.filter(r => r.id !== selectedId);
+      selectedId = recipes.length > 0 ? recipes[0].id : null;
+      saveLocal();
+      syncToCloud();
+      renderList();
+      renderDetail();
+    }
+
+    function autoSplitPaste() {
+      const raw = document.getElementById('smartPasteBox').value.trim();
+      if (!raw) return;
+      const lines = splitLines(raw);
+      if (!document.getElementById('inpTitle').value && lines.length > 0) {
+        document.getElementById('inpTitle').value = lines[0].replace(/^[\[\(<【]|[\]\)>】]$/g, '');
+      }
+      const mains = [], seasonings = [], steps = [];
+      let mode = 'main';
+      const seasonKeywords = /(간장|고추장|고춧가루|설탕|소금|후추|다진마늘|마늘|참기름|식초|올리고당|물엿|맛술|미림|된장|굴소스|액젓|깨)/;
+
+      lines.slice(1).forEach(line => {
+        if (/^(양념|소스)/.test(line)) { mode = 'season'; return; }
+        if (/^(만드는|조리|순서|방법)/.test(line)) { mode = 'step'; return; }
+        if (/^\d+[\.\)]/.test(line) || line.length > 22) {
+          steps.push(line.replace(/^\d+[\.\)]\s*/, ''));
+        } else if (mode === 'season' || seasonKeywords.test(line)) {
+          seasonings.push(line);
+        } else if (mode === 'step') {
+          steps.push(line);
+        } else {
+          mains.push(line);
+        }
+      });
+
+      if (mains.length) document.getElementById('inpMain').value = mains.join('\n');
+      if (seasonings.length) document.getElementById('inpSeasoning').value = seasonings.join('\n');
+      if (steps.length) document.getElementById('inpSteps').value = steps.join('\n');
+    }
+
+    function splitLines(txt) {
+      return txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(recipes, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `family-recipes-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            recipes = parsed;
+            selectedId = recipes[0]?.id || null;
+            saveLocal();
+            syncToCloud();
+            renderList();
+            renderDetail();
+            alert('레시피 복원이 완료되었습니다!');
+          }
+        } catch (err) {
+          alert('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // 클라우드 공유 기능
+    function openCloudModal() {
+      const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}');
+      document.getElementById('familyCodeInput').value = saved.familyCode || '';
+      document.getElementById('firebaseJsonInput').value = saved.config ? JSON.stringify(saved.config, null, 2) : '';
+      document.getElementById('cloudModal').classList.remove('hidden');
+      document.getElementById('cloudModal').classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloudModal').classList.add('hidden');
+      document.getElementById('cloudModal').classList.remove('flex');
+    }
+
+    function connectCloud(mode) {
+      const familyCode = document.getElementById('familyCodeInput').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+      const rawJson = document.getElementById('firebaseJsonInput').value.trim();
+      if (!familyCode || !rawJson) {
+        alert('가족 공유 코드와 Firebase 설정 JSON을 모두 입력해 주세요.');
+        return;
+      }
+      try {
+        const config = JSON.parse(rawJson);
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ familyCode, config }));
+        initFirebaseSync(config, familyCode, mode);
+        closeCloudModal();
+      } catch (e) {
+        alert('Firebase JSON 형식이 올바르지 않습니다.');
+      }
+    }
+
+    function autoReconnectCloud() {
+      const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || 'null');
+      if (saved && saved.config && saved.familyCode) {
+        initFirebaseSync(saved.config, saved.familyCode, 'listen');
+      }
+    }
+
+    function initFirebaseSync(config, familyCode, mode) {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(config);
+        dbRef = firebase.database().ref('family_recipes/' + familyCode);
+        const badge = document.getElementById('cloudBadge');
+        badge.textContent = `☁️ 가족 공유 연결됨 (${familyCode})`;
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-medium';
+
+        if (mode === 'upload') {
+          dbRef.set(recipes);
+        } else if (mode === 'merge') {
+          dbRef.once('value', snap => {
+            const remote = snap.val() || [];
+            const map = new Map();
+            [...remote, ...recipes].forEach(item => map.set(item.id, item));
+            recipes = Array.from(map.values());
+            saveLocal();
+            dbRef.set(recipes);
+            renderList();
+            renderDetail();
+          });
+        }
+
+        dbRef.on('value', snap => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            recipes = val;
+            if (!recipes.find(r => r.id === selectedId)) selectedId = recipes[0]?.id || null;
+            saveLocal();
+            renderList();
+            renderDetail();
+          }
+        });
+      } catch (err) {
+        alert('클라우드 연결 중 오류가 발생했습니다: ' + err.message);
+      }
+    }
+
+    function disconnectCloud() {
+      if (dbRef) dbRef.off();
+      dbRef = null;
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      const badge = document.getElementById('cloudBadge');
+      badge.textContent = '로컬 전용 모드';
+      badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium';
+      closeCloudModal();
+    }
+
+    // GitHub 안내 모달
+    function openGithubModal() {
+      document.getElementById('currentUrlText').textContent = location.href;
+      document.getElementById('githubModal').classList.remove('hidden');
+      document.getElementById('githubModal').classList.add('flex');
+    }
+    function closeGithubModal() {
+      document.getElementById('githubModal').classList.add('hidden');
+      document.getElementById('githubModal').classList.remove('flex');
+    }
+    function copyCurrentUrl() {
+      navigator.clipboard.writeText(location.href).then(() => alert('주소가 복사되었습니다!'));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
