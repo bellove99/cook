@@ -111,14 +111,26 @@
             </div>
           </div>
 
-          <!-- 인분 배수 계산기 -->
-          <div class="mt-3 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-amber-900">🍽️ 인분 계량 배수 (기준: <span id="baseServingsLabel">2</span>인분)</span>
-            <div class="flex items-center gap-1" id="servingButtons">
-              <button onclick="setMultiplier(0.5)" data-mult="0.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">0.5배</button>
-              <button onclick="setMultiplier(1)" data-mult="1" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white">1배(기본)</button>
-              <button onclick="setMultiplier(1.5)" data-mult="1.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">1.5배</button>
-              <button onclick="setMultiplier(2)" data-mult="2" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">2배</button>
+          <!-- 인분 배수 & 양념 단위 전환 컨트롤 -->
+          <div class="mt-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-amber-900">🍽️ 인분 계량 배수 (기준: <span id="baseServingsLabel">2</span>인분)</span>
+              <div class="flex items-center gap-1" id="servingButtons">
+                <button onclick="setMultiplier(0.5)" data-mult="0.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">0.5배</button>
+                <button onclick="setMultiplier(1)" data-mult="1" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white">1배(기본)</button>
+                <button onclick="setMultiplier(1.5)" data-mult="1.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">1.5배</button>
+                <button onclick="setMultiplier(2)" data-mult="2" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">2배</button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-orange-900">⚖️ 양념·소스 보기 단위</span>
+              <div class="flex items-center gap-1" id="unitButtons">
+                <button onclick="setSeasoningUnit('g')" data-unit="g" class="unit-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white">g (기본 정밀계량)</button>
+                <button onclick="setSeasoningUnit('tbsp')" data-unit="tbsp" class="unit-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">큰술(T)</button>
+                <button onclick="setSeasoningUnit('tsp')" data-unit="tsp" class="unit-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">작은술(t)</button>
+                <button onclick="setSeasoningUnit('ml')" data-unit="ml" class="unit-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">ml</button>
+              </div>
             </div>
           </div>
 
@@ -145,7 +157,10 @@
               <ul id="detMainIngredients" class="cook-text space-y-1.5 text-base text-stone-800"></ul>
             </div>
             <div class="pt-3 border-t border-stone-100">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-orange-500 mb-2">양념장 · 소스</h3>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-orange-500">양념장 · 소스 (<span id="currentUnitLabel">g 기준</span>)</h3>
+                <span class="text-[11px] text-stone-400">* 1큰술(15ml) ≈ 재료별 비중 반영 자동환산</span>
+              </div>
               <ul id="detSeasonings" class="cook-text space-y-1.5 text-base text-stone-800"></ul>
             </div>
           </div>
@@ -185,10 +200,10 @@
       <!-- 스마트 빠른 붙여넣기 -->
       <div class="mt-4 p-3 rounded-xl bg-orange-50/70 border border-orange-200">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-orange-800">✨ 카톡·블로그 레시피 한 번에 붙여넣기 (자동 분리)</span>
-          <button type="button" onclick="autoSplitPaste()" class="text-xs px-2.5 py-1 rounded-lg bg-orange-600 text-white font-semibold hover:bg-orange-700">자동 채우기</button>
+          <span class="text-xs font-bold text-orange-800">✨ 카톡·블로그 레시피 붙여넣기 (큰술·작은술·ml도 자동으로 g 변환!)</span>
+          <button type="button" onclick="autoSplitPaste()" class="text-xs px-2.5 py-1 rounded-lg bg-orange-600 text-white font-semibold hover:bg-orange-700">자동 채우기 & g변환</button>
         </div>
-        <textarea id="smartPasteBox" rows="3" placeholder="재료, 양념, 만드는 법이 섞인 글을 여기에 붙여넣고 [자동 채우기]를 누르세요."
+        <textarea id="smartPasteBox" rows="3" placeholder="재료, 양념(예: 간장 2큰술, 설탕 1.5큰술), 만드는 법이 섞인 글을 붙여넣고 [자동 채우기 & g변환]을 누르세요."
           class="w-full text-xs p-2 rounded-lg border border-orange-200 bg-white focus:outline-none"></textarea>
       </div>
 
@@ -231,8 +246,13 @@
               class="w-full p-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-orange-400 focus:outline-none"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-orange-600 mb-1">양념 / 소스 (한 줄에 하나씩)</label>
-            <textarea id="inpSeasoning" rows="5" placeholder="고추장 2큰술&#10;진간장 2큰술&#10;설탕 1.5큰술&#10;다진마늘 1큰술"
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-orange-600">양념 / 소스 (기본 g 저장)</label>
+              <button type="button" onclick="convertSeasoningInputToGrams()" class="text-[11px] px-2 py-0.5 rounded bg-orange-100 hover:bg-orange-200 text-orange-800 font-semibold">
+                큰술/ml → g 일괄변환
+              </button>
+            </div>
+            <textarea id="inpSeasoning" rows="5" placeholder="고추장 40g&#10;진간장 30g&#10;설탕 18g&#10;다진마늘 15g&#10;(큰술로 적은 뒤 위 버튼을 누르면 g으로 바뀝니다)"
               class="w-full p-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-orange-400 focus:outline-none"></textarea>
           </div>
         </div>
@@ -312,8 +332,101 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    const STORAGE_KEY = 'family_recipe_book_v1';
+    const STORAGE_KEY = 'family_recipe_book_v2';
     const CLOUD_CFG_KEY = 'family_recipe_cloud_cfg_v1';
+
+    // 양념별 1큰술(15ml) 당 평균 무게(g) 환산표
+    const SEASONING_DENSITY = [
+      { keys: ['고추장', '된장', '쌈장', '춘장', '물엿', '조청', '올리고당', '꿀'], gPerTbsp: 20, gPerMl: 1.33 },
+      { keys: ['간장', '진간장', '국간장', '양조간장', '액젓', '까나리', '멸치액젓', '굴소스', '맛술', '미림', '식초', '매실청', '레몬즙'], gPerTbsp: 15, gPerMl: 1.0 },
+      { keys: ['설탕', '황설탕', '흑설탕', '소금', '꽃소금', '천일염', '다진마늘', '간마늘'], gPerTbsp: 12, gPerMl: 0.8 },
+      { keys: ['참기름', '들기름', '식용유', '올리브유', '카놀라유'], gPerTbsp: 13, gPerMl: 0.87 },
+      { keys: ['고춧가루', '고운고춧가루', '깨', '통깨', '깨소금', '카레가루', '전분', '감자전분', '밀가루', '후추'], gPerTbsp: 8, gPerMl: 0.53 }
+    ];
+
+    function getDensity(name) {
+      for (const item of SEASONING_DENSITY) {
+        if (item.keys.some(k => name.includes(k))) return item;
+      }
+      return { gPerTbsp: 15, gPerMl: 1.0 };
+    }
+
+    // 입력된 양념 문자열(예: "고추장 2큰술", "설탕 1.5T", "간장 30ml")을 기본 g 표기로 정규화
+    function normalizeSeasoningLineToGrams(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return '';
+      // 이미 g 표기인 경우 그대로 유지 (숫자 정리만)
+      const match = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램|큰술|밥숟가락|숟가락|T|tbsp|작은술|티스푼|t|tsp|ml|밀리리터|컵|cup)\s*(.*)$/i);
+      if (!match) return trimmed;
+
+      const name = match[1].trim();
+      const val = parseFloat(match[2]);
+      const unit = match[3].toLowerCase();
+      const extra = match[4] ? ' ' + match[4].trim() : '';
+      const density = getDensity(name);
+
+      let grams = val;
+      if (unit === 'g' || unit === '그램') {
+        grams = val;
+      } else if (['큰술', '밥숟가락', '숟가락', 't', 'tbsp'].includes(unit) && match[3] !== 't') {
+        grams = val * density.gPerTbsp;
+      } else if (['작은술', '티스푼', 'tsp'].includes(unit) || match[3] === 't') {
+        grams = val * (density.gPerTbsp / 3);
+      } else if (['ml', '밀리리터'].includes(unit)) {
+        grams = val * density.gPerMl;
+      } else if (['컵', 'cup'].includes(unit)) {
+        grams = val * 200 * density.gPerMl;
+      }
+
+      const rounded = Math.round(grams * 10) / 10;
+      const numStr = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace(/\.0$/, '');
+      return `${name} ${numStr}g${extra}`;
+    }
+
+    // 저장된 g 기준 양념 문자열을 사용자가 선택한 단위(g, tbsp, tsp, ml)로 변환 표시
+    function formatSeasoningWithUnit(line, mult, targetUnit) {
+      const match = line.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*g\b(.*)$/i);
+      if (!match) {
+        // g 숫자가 없는 항목(예: "후추 약간")은 숫자만 배수 적용
+        if (mult === 1) return line;
+        return line.replace(/(\d+(?:\.\d+)?)/g, m => {
+          const n = parseFloat(m) * mult;
+          return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+        });
+      }
+
+      const name = match[1].trim();
+      const baseGrams = parseFloat(match[2]) * mult;
+      const extra = match[3] || '';
+      const density = getDensity(name);
+
+      if (targetUnit === 'g') {
+        const gVal = Math.round(baseGrams * 10) / 10;
+        const gStr = Number.isInteger(gVal) ? String(gVal) : gVal.toFixed(1).replace(/\.0$/, '');
+        return `${name} ${gStr}g${extra}`;
+      }
+
+      if (targetUnit === 'tbsp') {
+        const tbsp = baseGrams / density.gPerTbsp;
+        const tVal = Math.round(tbsp * 4) / 4; // 0.25큰술 단위 반올림
+        const tStr = tVal === 0 ? '0.25' : (Number.isInteger(tVal) ? String(tVal) : String(tVal));
+        return `${name} ${tStr}큰술 (${Math.round(baseGrams)}g)${extra}`;
+      }
+
+      if (targetUnit === 'tsp') {
+        const tsp = baseGrams / (density.gPerTbsp / 3);
+        const tsVal = Math.round(tsp * 2) / 2; // 0.5작은술 단위 반올림
+        const tsStr = tsVal === 0 ? '0.5' : (Number.isInteger(tsVal) ? String(tsVal) : String(tsVal));
+        return `${name} ${tsStr}작은술 (${Math.round(baseGrams)}g)${extra}`;
+      }
+
+      if (targetUnit === 'ml') {
+        const ml = Math.round(baseGrams / density.gPerMl);
+        return `${name} ${ml}ml (${Math.round(baseGrams)}g)${extra}`;
+      }
+
+      return line;
+    }
 
     const SAMPLE_RECIPES = [
       {
@@ -323,12 +436,12 @@
         servings: 2,
         time: '10분',
         favorite: true,
-        mainIngredients: ['오이 300g (약 1개 반)', '양파 50g', '대파 20g', '통깨 1큰술'],
-        seasonings: ['고춧가루 1.5큰술', '진간장 1.5큰술', '식초 2큰술', '설탕 1.5큰술', '다진마늘 0.5큰술', '참기름 1큰술'],
+        mainIngredients: ['오이 300g', '양파 50g', '대파 20g', '통깨 8g'],
+        seasonings: ['고춧가루 12g', '진간장 22g', '식초 30g', '설탕 18g', '다진마늘 6g', '참기름 13g'],
         steps: [
           '오이는 굵은소금으로 문질러 씻은 뒤 반달 모양으로 어슷 썬다.',
           '양파는 얇게 채 썰고 대파는 송송 썬다.',
-          '볼에 참기름을 제외한 양념 재료를 먼저 섞어 양념장을 만든다.',
+          '볼에 참기름을 제외한 양념 재료를 g 계량으로 먼저 섞어 양념장을 만든다.',
           '오이와 양파, 대파를 넣고 살살 버무린 뒤 마지막에 참기름과 통깨를 뿌린다.'
         ],
         notes: '먹기 직전에 무쳐야 오이에서 물이 많이 생기지 않고 아삭합니다.',
@@ -341,15 +454,15 @@
         servings: 2,
         time: '25분',
         favorite: true,
-        mainIngredients: ['닭다리살 300g', '양배추 120g', '고구마 80g', '대파 1대', '공기밥 2공기'],
-        seasonings: ['고추장 2큰술', '고춧가루 1.5큰술', '진간장 2큰술', '설탕 1.5큰술', '올리고당 1큰술', '다진마늘 1큰술', '후추 약간'],
+        mainIngredients: ['닭다리살 300g', '양배추 120g', '고구마 80g', '대파 30g', '공기밥 420g (2공기)'],
+        seasonings: ['고추장 40g', '고춧가루 12g', '진간장 30g', '설탕 18g', '올리고당 20g', '다진마늘 12g', '후추 약간'],
         steps: [
           '한입 크기로 썬 닭다리살에 양념장을 넣고 15분간 재워둔다.',
           '양배추와 고구마는 먹기 좋은 크기로 썰고 대파는 어슷 썬다.',
           '달군 팬에 식용유를 두르고 고구마와 양념한 닭고기를 중불에서 먼저 볶는다.',
           '고기가 반쯤 익으면 양배추와 대파를 넣고 볶은 뒤 따뜻한 밥 위에 얹어 낸다.'
         ],
-        notes: '아이와 함께 먹을 때는 고춧가루를 줄이고 모짜렐라 치즈를 얹으면 좋아합니다.',
+        notes: '아이와 함께 먹을 때는 고춧가루를 6g으로 줄이고 모짜렐라 치즈를 얹으면 좋아합니다.',
         updatedAt: '기본 샘플'
       }
     ];
@@ -359,6 +472,7 @@
     let currentCategory = '전체';
     let currentTab = 'ingredients';
     let multiplier = 1;
+    let seasoningUnit = 'g';
     let cookMode = false;
     let dbRef = null;
 
@@ -466,6 +580,19 @@
       });
     }
 
+    function setSeasoningUnit(unit) {
+      seasoningUnit = unit;
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        const active = btn.dataset.unit === unit;
+        btn.className = active
+          ? 'unit-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white'
+          : 'unit-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700';
+      });
+      const labelMap = { g: 'g 기본 정밀계량', tbsp: '큰술(T) 환산', tsp: '작은술(t) 환산', ml: 'ml 환산' };
+      document.getElementById('currentUnitLabel').textContent = labelMap[unit] || 'g 기준';
+      renderDetail();
+    }
+
     function switchTab(tab) {
       currentTab = tab;
       ['ingredients', 'steps', 'notes'].forEach(t => {
@@ -510,12 +637,14 @@
       ).join('');
 
       document.getElementById('detSeasonings').innerHTML = (r.seasonings && r.seasonings.length > 0)
-        ? r.seasonings.map(item =>
-            `<li class="flex items-center gap-2 bg-orange-50/60 px-3 py-1.5 rounded-lg border border-orange-100">
+        ? r.seasonings.map(item => {
+            const normalized = normalizeSeasoningLineToGrams(item);
+            const display = formatSeasoningWithUnit(normalized, multiplier, seasoningUnit);
+            return `<li class="flex items-center gap-2 bg-orange-50/60 px-3 py-1.5 rounded-lg border border-orange-100">
               <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
-              <span>${escapeHtml(scaleAmount(item, multiplier))}</span>
-            </li>`
-          ).join('')
+              <span>${escapeHtml(display)}</span>
+            </li>`;
+          }).join('')
         : '<li class="text-sm text-stone-400">등록된 양념 정보가 없습니다.</li>';
 
       document.getElementById('detSteps').innerHTML = (r.steps || []).map((st, idx) =>
@@ -575,11 +704,17 @@
       document.getElementById('inpServings').value = r.servings || 2;
       document.getElementById('inpTime').value = r.time || '';
       document.getElementById('inpMain').value = (r.mainIngredients || []).join('\n');
-      document.getElementById('inpSeasoning').value = (r.seasonings || []).join('\n');
+      document.getElementById('inpSeasoning').value = (r.seasonings || []).map(normalizeSeasoningLineToGrams).join('\n');
       document.getElementById('inpSteps').value = (r.steps || []).join('\n');
       document.getElementById('inpNotes').value = r.notes || '';
       document.getElementById('recipeModal').classList.remove('hidden');
       document.getElementById('recipeModal').classList.add('flex');
+    }
+
+    function convertSeasoningInputToGrams() {
+      const el = document.getElementById('inpSeasoning');
+      const lines = splitLines(el.value).map(normalizeSeasoningLineToGrams);
+      el.value = lines.join('\n');
     }
 
     function saveRecipe(e) {
@@ -587,6 +722,10 @@
       const id = document.getElementById('editId').value || ('rec-' + Date.now());
       const nowStr = new Date().toLocaleDateString('ko-KR');
       const existing = recipes.find(r => r.id === id);
+
+      // 저장 시 모든 양념/소스를 기본적으로 g 단위로 정규화하여 저장
+      const normalizedSeasonings = splitLines(document.getElementById('inpSeasoning').value)
+        .map(normalizeSeasoningLineToGrams);
 
       const newObj = {
         id,
@@ -596,7 +735,7 @@
         time: document.getElementById('inpTime').value.trim(),
         favorite: existing ? existing.favorite : false,
         mainIngredients: splitLines(document.getElementById('inpMain').value),
-        seasonings: splitLines(document.getElementById('inpSeasoning').value),
+        seasonings: normalizedSeasonings,
         steps: splitLines(document.getElementById('inpSteps').value).map(s => s.replace(/^\d+[\.\)]\s*/, '')),
         notes: document.getElementById('inpNotes').value.trim(),
         updatedAt: nowStr
@@ -645,7 +784,7 @@
         if (/^\d+[\.\)]/.test(line) || line.length > 22) {
           steps.push(line.replace(/^\d+[\.\)]\s*/, ''));
         } else if (mode === 'season' || seasonKeywords.test(line)) {
-          seasonings.push(line);
+          seasonings.push(normalizeSeasoningLineToGrams(line));
         } else if (mode === 'step') {
           steps.push(line);
         } else {
@@ -678,7 +817,10 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (Array.isArray(parsed)) {
-            recipes = parsed;
+            recipes = parsed.map(r => ({
+              ...r,
+              seasonings: (r.seasonings || []).map(normalizeSeasoningLineToGrams)
+            }));
             selectedId = recipes[0]?.id || null;
             saveLocal();
             syncToCloud();
