@@ -115,11 +115,14 @@
           <div class="mt-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-semibold text-amber-900">🍽️ 인분 계량 배수 (기준: <span id="baseServingsLabel">2</span>인분)</span>
-              <div class="flex items-center gap-1" id="servingButtons">
+              <div class="flex flex-wrap items-center gap-1" id="servingButtons">
                 <button onclick="setMultiplier(0.5)" data-mult="0.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">0.5배</button>
                 <button onclick="setMultiplier(1)" data-mult="1" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 text-white">1배(기본)</button>
                 <button onclick="setMultiplier(1.5)" data-mult="1.5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">1.5배</button>
                 <button onclick="setMultiplier(2)" data-mult="2" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">2배</button>
+                <button onclick="setMultiplier(4)" data-mult="4" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">4배</button>
+                <button onclick="setMultiplier(5)" data-mult="5" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">5배</button>
+                <button onclick="setMultiplier(10)" data-mult="10" class="mult-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-stone-700">10배</button>
               </div>
             </div>
 
@@ -355,7 +358,6 @@
     function normalizeSeasoningLineToGrams(line) {
       const trimmed = line.trim();
       if (!trimmed) return '';
-      // 이미 g 표기인 경우 그대로 유지 (숫자 정리만)
       const match = trimmed.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(g|그램|큰술|밥숟가락|숟가락|T|tbsp|작은술|티스푼|t|tsp|ml|밀리리터|컵|cup)\s*(.*)$/i);
       if (!match) return trimmed;
 
@@ -387,7 +389,6 @@
     function formatSeasoningWithUnit(line, mult, targetUnit) {
       const match = line.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*g\b(.*)$/i);
       if (!match) {
-        // g 숫자가 없는 항목(예: "후추 약간")은 숫자만 배수 적용
         if (mult === 1) return line;
         return line.replace(/(\d+(?:\.\d+)?)/g, m => {
           const n = parseFloat(m) * mult;
@@ -408,14 +409,14 @@
 
       if (targetUnit === 'tbsp') {
         const tbsp = baseGrams / density.gPerTbsp;
-        const tVal = Math.round(tbsp * 4) / 4; // 0.25큰술 단위 반올림
+        const tVal = Math.round(tbsp * 4) / 4;
         const tStr = tVal === 0 ? '0.25' : (Number.isInteger(tVal) ? String(tVal) : String(tVal));
         return `${name} ${tStr}큰술 (${Math.round(baseGrams)}g)${extra}`;
       }
 
       if (targetUnit === 'tsp') {
         const tsp = baseGrams / (density.gPerTbsp / 3);
-        const tsVal = Math.round(tsp * 2) / 2; // 0.5작은술 단위 반올림
+        const tsVal = Math.round(tsp * 2) / 2;
         const tsStr = tsVal === 0 ? '0.5' : (Number.isInteger(tsVal) ? String(tsVal) : String(tsVal));
         return `${name} ${tsStr}작은술 (${Math.round(baseGrams)}g)${extra}`;
       }
@@ -723,7 +724,6 @@
       const nowStr = new Date().toLocaleDateString('ko-KR');
       const existing = recipes.find(r => r.id === id);
 
-      // 저장 시 모든 양념/소스를 기본적으로 g 단위로 정규화하여 저장
       const normalizedSeasonings = splitLines(document.getElementById('inpSeasoning').value)
         .map(normalizeSeasoningLineToGrams);
 
